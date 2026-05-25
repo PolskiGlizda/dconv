@@ -1,0 +1,89 @@
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  enable:
+    - errcheck        # check for unchecked errors
+    - gosimple        # simplifications
+    - govet           # go vet passes
+    - ineffassign     # detect ineffectual assignments
+    - staticcheck     # advanced static analysis
+    - unused          # unused code
+    - gofmt           # formatting
+    - goimports       # import ordering
+    - gocritic        # broad set of style checks
+    - misspell        # common spelling mistakes
+    - noctx           # HTTP calls without context
+    - bodyclose       # HTTP response body not closed
+    - prealloc        # slice preallocation
+    - revive          # drop-in replacement for golint
+    - unconvert       # unnecessary type conversions
+    - unparam         # unused function parameters
+    - whitespace      # leading/trailing whitespace in blocks
+
+  disable:
+    - depguard        # dependency guard (not needed for this project)
+    - exhaustive      # exhaustive enum switches (too strict for small projects)
+    - funlen          # function length (too noisy)
+    - gocognit        # cognitive complexity (too noisy)
+    - godox           # TODO comments (we allow them)
+    - lll             # line length (handled by gofmt)
+    - nlreturn        # newline before return (too noisy)
+    - wsl             # whitespace linter (too noisy)
+    - godot           # dots at end of comments (too noisy)
+    - paralleltest    # parallel test checks (not mandatory)
+
+linters-settings:
+  errcheck:
+    check-type-assertions: false
+    check-blank: false
+
+  gofmt:
+    simplify: true
+
+  goimports:
+    local-prefixes: github.com/PolskiGlizda/dconv
+
+  gocritic:
+    disabled-checks:
+      - appendAssign    # appending to slice being assigned (common pattern)
+      - hugeParam       # large struct params (bubbletea models are large)
+      - rangeValCopy    # range copy of value (ok for small structs)
+
+  revive:
+    rules:
+      - name: exported
+        arguments:
+          - disableStutteringCheck   # allow FormatFormat etc. in enums
+
+  misspell:
+    locale: US
+
+  unparam:
+    check-exported: false   # don't flag exported API params as unused
+
+issues:
+  exclude-rules:
+    # Test files: allow longer functions, unused parameters, magic numbers.
+    - path: "_test\\.go"
+      linters:
+        - funlen
+        - gocognit
+        - unparam
+        - gocritic
+
+    # main.go: allow direct os.Exit.
+    - path: "main\\.go"
+      linters:
+        - revive
+
+    # cmd/root.go uses cobra conventions that trigger some linters.
+    - path: "cmd/root\\.go"
+      linters:
+        - unparam
+        - funlen
+
+  # Maximum issues before giving up (0 = unlimited).
+  max-issues-per-linter: 0
+  max-same-issues: 0
