@@ -1,0 +1,23 @@
+# Build output
+dconv
+dist/
+
+# Shell completion artefacts
+completions/
+
+# Temp files written by dconv itself
+.dconv-*
+
+# Go toolchain
+*.test
+*.out
+coverage.html
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
