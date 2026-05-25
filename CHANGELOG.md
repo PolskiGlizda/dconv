@@ -15,10 +15,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
   Dotenv (`godotenv`)
 - **Format auto-detection** from file extension and content sniffing (`format.Detect`)
 - **Cross-format conversion pipeline** (`internal/convert`): decode → transforms → encode → highlight
-- **Interactive TUI** (`--tui`): split-screen live converter with syntax highlighting
+- **Interactive TUI** (`--tui`): split-screen live converter with syntax highlighting on both panes
+  - **Input pane**: fully editable with live Chroma syntax highlighting and a reverse-video
+    block cursor; line-number gutter; auto-scrolls to keep the cursor centred
+  - **Output pane**: read-only syntax-highlighted conversion result, updates within 150 ms
   - Vi mode (`--vi`): normal/insert states with `h/j/k/l`, `w/b`, `0/$`, `gg/G`
   - Emacs mode (`--emacs`): standard Emacs textarea bindings
-  - `Tab` / `Shift+Tab` cycle output / input format selectors
+  - `Tab` / `Shift+Tab` cycle output / input format selectors; re-highlights both panes instantly
   - `Ctrl+Y` copy output to clipboard
   - `Ctrl+S` save output to file (prompted)
   - Debounced 150 ms live conversion

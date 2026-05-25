@@ -84,6 +84,19 @@ var (
 			Padding(0, 1)
 )
 
+// Input pane: cursor block and line-number gutter.
+var (
+	// inputCursorStyle renders the character under the editing cursor as a
+	// reverse-video block, matching the conventional terminal cursor look.
+	inputCursorStyle = lipgloss.NewStyle().Reverse(true)
+
+	// lineNumStyle styles the numeric line-number in the gutter.
+	lineNumStyle = lipgloss.NewStyle().Foreground(colMuted)
+
+	// lineNumSepStyle styles the " │ " separator between gutter and content.
+	lineNumSepStyle = lipgloss.NewStyle().Foreground(colBorder)
+)
+
 // divider returns a vertical separator character.
 func divider() string {
 	return lipgloss.NewStyle().Foreground(colBorder).Render("│")

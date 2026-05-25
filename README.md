@@ -2,7 +2,7 @@
 
 Convert between **JSON, YAML, TOML, CSV, XML, INI, HCL, JSONL, and Dotenv** from
 the command line.  Pipe-friendly, scriptable, and ships an interactive split-screen
-TUI with live preview.
+TUI where both the input and output panes are syntax-highlighted as you type.
 
 ---
 
@@ -173,7 +173,7 @@ Batch:
       --dry-run             Print what would be converted without writing files
 
 TUI:
-      --tui                 Launch interactive split-screen TUI
+      --tui                 Launch interactive split-screen TUI (both panes syntax-highlighted)
       --vi                  Vi key-bindings (TUI)
       --emacs               Emacs key-bindings (TUI)
 
@@ -186,6 +186,10 @@ Other:
 ---
 
 ## TUI keyboard reference
+
+The left pane is a syntax-highlighted editor (Chroma, same theme as CLI output).
+The right pane shows the converted result, also highlighted, updating within 150 ms.
+Switching the input or output format with `Tab` / `Shift+Tab` re-highlights both panes instantly.
 
 | Key | Action |
 |-----|--------|

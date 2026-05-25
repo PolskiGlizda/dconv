@@ -12,8 +12,10 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/PolskiGlizda/dconv/internal/convert"
 	"github.com/PolskiGlizda/dconv/internal/format"
@@ -79,7 +81,7 @@ func New(inputFmt, outputFmt format.Format, opts convert.Options, mode EditorMod
 	// Input pane.
 	ta := textarea.New()
 	ta.Placeholder = "Paste or type input here…"
-	ta.ShowLineNumbers = true
+	ta.ShowLineNumbers = false // we draw our own highlighted line numbers
 	ta.CharLimit = 0 // unlimited
 	ta.SetWidth(40)
 	ta.SetHeight(20)
@@ -462,11 +464,12 @@ func (m Model) View() string {
 
 	leftW, rightW := m.paneWidths()
 
-	// Left pane: textarea.
-	m.inputPane.SetWidth(leftW - 4) // account for border+padding
+	// Left pane: syntax-highlighted input with cursor.
+	// We keep the textarea for event handling but render content ourselves.
+	m.inputPane.SetWidth(leftW - 4) // tells textarea its wrapping width for cursor maths
 	m.inputPane.SetHeight(paneH - 2)
 
-	leftContent := m.inputPane.View()
+	leftContent := m.renderHighlightedInput(leftW, paneH)
 	// Height() sets the INNER content height; border adds 2, so outer = (paneH-2)+2 = paneH.
 	leftBorder := paneStyle.Width(leftW).Height(paneH - 2).Render(leftContent)
 	if m.editorMode != ModeVi || m.viState == ViInsert {
@@ -582,6 +585,140 @@ func cycleFormat(f format.Format, delta int) format.Format {
 		}
 	}
 	return allFormats[0]
+}
+
+// ── Highlighted input renderer ───────────────────────────────────────────────
+
+// renderHighlightedInput produces a syntax-highlighted, line-numbered view of
+// the input textarea content with a visible block cursor.  It replaces the
+// plain textarea.View() in the left pane.
+func (m Model) renderHighlightedInput(paneW, paneH int) string {
+	contentH := paneH - 2 // rows available inside the border
+
+	rawText := m.inputPane.Value()
+	rawLines := strings.Split(rawText, "\n")
+	numLines := len(rawLines)
+	if numLines == 0 {
+		numLines = 1
+		rawLines = []string{""}
+	}
+
+	// Cursor position within the text.
+	cursorLine := m.inputPane.Line()
+	if cursorLine >= numLines {
+		cursorLine = numLines - 1
+	}
+	cursorCol := m.inputPane.LineInfo().CharOffset // rune offset in the logical line
+
+	// Syntax-highlight the full text.
+	hiText, _ := highlight.HighlightString(rawText, m.inputFmt, m.opts.ColorTheme)
+	hiText = strings.TrimSuffix(hiText, "\n")
+	hiLines := strings.Split(hiText, "\n")
+	for len(hiLines) < numLines {
+		hiLines = append(hiLines, "")
+	}
+
+	// Line-number column width (minimum 2 so single-digit files look balanced).
+	lineNumW := len(strconv.Itoa(numLines))
+	if lineNumW < 2 {
+		lineNumW = 2
+	}
+
+	// Vertical scroll: keep cursor vertically centred.
+	scrollY := cursorLine - contentH/2
+	if scrollY < 0 {
+		scrollY = 0
+	}
+	if maxScroll := numLines - contentH; maxScroll > 0 && scrollY > maxScroll {
+		scrollY = maxScroll
+	}
+
+	// Render visible rows.
+	rows := make([]string, 0, contentH)
+	for row := scrollY; row < scrollY+contentH; row++ {
+		if row >= numLines {
+			// Pad below last line with empty numbered rows.
+			rows = append(rows, lineNumStyle.Render(strings.Repeat(" ", lineNumW))+
+				lineNumSepStyle.Render(" │ "))
+			continue
+		}
+
+		lnStr := fmt.Sprintf("%*d", lineNumW, row+1)
+		hiLine := hiLines[row]
+
+		if row == cursorLine {
+			hiLine = injectCursor(hiLine, rawLines[row], cursorCol)
+		}
+
+		rows = append(rows, lineNumStyle.Render(lnStr)+lineNumSepStyle.Render(" │ ")+hiLine)
+	}
+
+	return strings.Join(rows, "\n")
+}
+
+// injectCursor inserts a reverse-video cursor block at character column col
+// inside an ANSI-coloured string (hiLine), preserving Chroma's colour context.
+//
+// rawLine is the plain version of the same line; it is used to extract the
+// exact rune that sits under the cursor.
+func injectCursor(hiLine, rawLine string, col int) string {
+	rawRunes := []rune(rawLine)
+
+	// Walk hiLine counting visible runes (skip ANSI CSI sequences).
+	// Track the last SGR sequence so we can re-emit it after the cursor to
+	// restore the colour state that Chroma had set at that position.
+	visCount := 0
+	idx := 0
+	lastSGRStart := -1
+	lastSGREnd := -1
+
+	for idx < len(hiLine) {
+		// CSI escape: \x1b[ ... m
+		if hiLine[idx] == '\x1b' && idx+1 < len(hiLine) && hiLine[idx+1] == '[' {
+			seqStart := idx
+			end := idx + 2
+			for end < len(hiLine) && hiLine[end] != 'm' {
+				end++
+			}
+			end++ // include 'm'
+			lastSGRStart = seqStart
+			lastSGREnd = end
+			idx = end
+			continue
+		}
+
+		if visCount == col {
+			// Found the cursor position.
+			var cursorChar string
+			if col < len(rawRunes) {
+				cursorChar = string(rawRunes[col])
+			} else {
+				cursorChar = " "
+			}
+
+			// Determine the byte span of this rune in hiLine.
+			_, size := utf8.DecodeRuneInString(hiLine[idx:])
+
+			// Re-emit the last SGR sequence after the cursor so the remainder
+			// of the line keeps its Chroma colour.
+			restoreSGR := ""
+			if lastSGRStart >= 0 {
+				restoreSGR = hiLine[lastSGRStart:lastSGREnd]
+			}
+
+			return hiLine[:idx] +
+				inputCursorStyle.Render(cursorChar) +
+				restoreSGR +
+				hiLine[idx+size:]
+		}
+
+		_, size := utf8.DecodeRuneInString(hiLine[idx:])
+		idx += size
+		visCount++
+	}
+
+	// Cursor is past the end of the line (blank line or after last char).
+	return hiLine + inputCursorStyle.Render(" ")
 }
 
 // ── Misc helpers ──────────────────────────────────────────────────────────────

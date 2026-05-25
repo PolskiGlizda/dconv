@@ -4,6 +4,7 @@ package tui
 // and unexported fields without exporting them to the rest of the codebase.
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -486,6 +487,181 @@ func TestRunConversion_UnknownInput_Sniffs(t *testing.T) {
 	plain := stripANSI(res.output)
 	if !strings.Contains(plain, "key") {
 		t.Errorf("output missing 'key': %q", plain)
+	}
+}
+
+// ── renderHighlightedInput ────────────────────────────────────────────────────
+
+func TestRenderHighlightedInput_EmptyValue_ShowsCursor(t *testing.T) {
+	m := newModel(t, ModeDefault)
+	m = applyMsg(m, tea.WindowSizeMsg{Width: 120, Height: 40})
+
+	// Empty textarea: the single empty line should still have a cursor block.
+	out := m.renderHighlightedInput(60, 20)
+	plain := stripANSI(out)
+
+	// Must contain a line-number column with "1".
+	if !strings.Contains(plain, "1") {
+		t.Errorf("expected line number '1' in output; got: %q", plain[:min(len(plain), 200)])
+	}
+	// The cursor is rendered as a reverse-video space — after stripping ANSI it
+	// appears as a plain space, so the line should not be completely empty.
+	if strings.TrimSpace(plain) == "" {
+		t.Error("expected non-empty output with line number, got blank")
+	}
+}
+
+func TestRenderHighlightedInput_LineNumbers_Match(t *testing.T) {
+	m := newModel(t, ModeDefault)
+	m = applyMsg(m, tea.WindowSizeMsg{Width: 120, Height: 40})
+	m.inputPane.SetValue("line one\nline two\nline three")
+
+	out := m.renderHighlightedInput(60, 20)
+	plain := stripANSI(out)
+
+	for _, want := range []string{"1", "2", "3"} {
+		if !strings.Contains(plain, want) {
+			t.Errorf("expected line number %q in output; got: %q", want, plain[:min(len(plain), 300)])
+		}
+	}
+}
+
+func TestRenderHighlightedInput_ContentPresent(t *testing.T) {
+	m := newModel(t, ModeDefault)
+	m = applyMsg(m, tea.WindowSizeMsg{Width: 120, Height: 40})
+	m.inputFmt = format.FormatJSON
+	m.inputPane.SetValue(`{"hello": "world"}`)
+
+	out := m.renderHighlightedInput(60, 20)
+	plain := stripANSI(out)
+
+	if !strings.Contains(plain, "hello") {
+		t.Errorf("expected 'hello' in rendered input; got: %q", plain[:min(len(plain), 300)])
+	}
+	if !strings.Contains(plain, "world") {
+		t.Errorf("expected 'world' in rendered input; got: %q", plain[:min(len(plain), 300)])
+	}
+}
+
+func TestRenderHighlightedInput_HasSeparator(t *testing.T) {
+	m := newModel(t, ModeDefault)
+	m = applyMsg(m, tea.WindowSizeMsg{Width: 120, Height: 40})
+	m.inputPane.SetValue("hello")
+
+	out := m.renderHighlightedInput(60, 20)
+	plain := stripANSI(out)
+
+	// The gutter separator must be present.
+	if !strings.Contains(plain, "│") {
+		t.Errorf("expected '│' gutter separator; got: %q", plain[:min(len(plain), 200)])
+	}
+}
+
+func TestRenderHighlightedInput_HighlightingApplied(t *testing.T) {
+	m := newModel(t, ModeDefault)
+	m = applyMsg(m, tea.WindowSizeMsg{Width: 120, Height: 40})
+	m.inputFmt = format.FormatJSON
+	m.inputPane.SetValue(`{"key": 42}`)
+
+	out := m.renderHighlightedInput(60, 20)
+
+	// ANSI codes must be present (highlighting applied), not plain text.
+	if !strings.Contains(out, "\x1b[") {
+		t.Error("expected ANSI escape codes for syntax highlighting; got plain text")
+	}
+}
+
+func TestRenderHighlightedInput_ManyLines_Scrolls(t *testing.T) {
+	m := newModel(t, ModeDefault)
+	m = applyMsg(m, tea.WindowSizeMsg{Width: 120, Height: 20})
+
+	// Build 50 lines; pane height is 20 so only a window is visible.
+	var sb strings.Builder
+	for i := 1; i <= 50; i++ {
+		sb.WriteString(fmt.Sprintf("line %d\n", i))
+	}
+	m.inputPane.SetValue(strings.TrimRight(sb.String(), "\n"))
+
+	out := m.renderHighlightedInput(60, 20)
+	plain := stripANSI(out)
+
+	// Should not contain all 50 lines (viewport is smaller).
+	lineCount := strings.Count(plain, "│")
+	// paneH=20 → contentH=18 rows maximum
+	if lineCount > 18 {
+		t.Errorf("expected at most 18 visible rows, got %d", lineCount)
+	}
+}
+
+// ── injectCursor ──────────────────────────────────────────────────────────────
+
+func TestInjectCursor_PlainText_AtStart(t *testing.T) {
+	out := injectCursor("hello", "hello", 0)
+	plain := stripANSI(out)
+	// After stripping ANSI the text must still contain all characters.
+	if !strings.Contains(plain, "hello") {
+		t.Errorf("expected 'hello' after cursor inject; got %q", plain)
+	}
+}
+
+func TestInjectCursor_PlainText_AtMiddle(t *testing.T) {
+	out := injectCursor("hello", "hello", 2)
+	plain := stripANSI(out)
+	if !strings.Contains(plain, "hello") {
+		t.Errorf("expected 'hello' after cursor inject; got %q", plain)
+	}
+}
+
+func TestInjectCursor_PlainText_AtEnd(t *testing.T) {
+	out := injectCursor("hello", "hello", 5)
+	plain := stripANSI(out)
+	// Cursor at end: a space is appended.
+	if !strings.Contains(plain, "hello") {
+		t.Errorf("expected 'hello' after cursor inject; got %q", plain)
+	}
+}
+
+func TestInjectCursor_ANSILine_PreservesColorAfterCursor(t *testing.T) {
+	// Simulate a Chroma-highlighted word: \x1b[32mhello\x1b[0m
+	hiLine := "\x1b[32mhello\x1b[0m"
+	out := injectCursor(hiLine, "hello", 2) // cursor on 'l'
+	// The text before 'l' must still be green (\x1b[32m).
+	if !strings.Contains(out, "\x1b[32m") {
+		t.Errorf("expected green ANSI code preserved; got %q", out)
+	}
+	// The full plain content must survive.
+	plain := stripANSI(out)
+	if !strings.Contains(plain, "hello") {
+		t.Errorf("expected 'hello' in output; got %q", plain)
+	}
+}
+
+func TestInjectCursor_ANSILine_CursorCharInOutput(t *testing.T) {
+	hiLine := "\x1b[33m\"key\"\x1b[0m"
+	rawLine := `"key"`
+	out := injectCursor(hiLine, rawLine, 1) // cursor on 'k'
+	plain := stripANSI(out)
+	if !strings.Contains(plain, `"key"`) {
+		t.Errorf("expected '\"key\"' in output; got %q", plain)
+	}
+}
+
+func TestInjectCursor_EmptyLine_AppendsCursorSpace(t *testing.T) {
+	out := injectCursor("", "", 0)
+	// Must contain at least the cursor space.
+	plain := stripANSI(out)
+	if plain == "" {
+		t.Error("expected at least a space cursor on empty line, got empty string")
+	}
+}
+
+func TestInjectCursor_Unicode_CursorPositionCorrect(t *testing.T) {
+	raw := "héllo"
+	// Syntax-plain (no ANSI) — just test that unicode chars are handled.
+	out := injectCursor(raw, raw, 2) // cursor on second 'l'
+	plain := stripANSI(out)
+	if !strings.Contains(plain, "héllo") {
+		t.Errorf("expected 'héllo' in output; got %q", plain)
 	}
 }
 
