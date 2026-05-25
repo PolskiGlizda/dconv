@@ -59,6 +59,10 @@ func Load(explicit string) (Config, error) {
 	for _, p := range searchPaths(explicit) {
 		data, err := os.ReadFile(p)
 		if errors.Is(err, os.ErrNotExist) {
+			if explicit != "" {
+				// Explicit --config path must exist; it's almost certainly a typo if not.
+				return cfg, fmt.Errorf("config: %s: file not found", p)
+			}
 			continue
 		}
 		if err != nil {

@@ -153,7 +153,18 @@ func run(cmd *cobra.Command, args []string) error {
 
 	// Single inline/stdin conversion.
 	if inlineInput != "" {
-		return runSingle(strings.NewReader(inlineInput), os.Stdout, opts, "")
+		out := io.Writer(os.Stdout)
+		if flagWrite != "" {
+			f, err := os.Create(flagWrite)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, "dconv: "+err.Error())
+				os.Exit(exitConversionError)
+			}
+			defer f.Close()
+			out = f
+			opts.Color = false
+		}
+		return runSingle(strings.NewReader(inlineInput), out, opts, "")
 	}
 
 	// Single file or batch.

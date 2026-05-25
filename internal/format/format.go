@@ -157,9 +157,10 @@ func Sniff(content []byte) Format {
 		return FormatXML
 	}
 
-	// JSON: starts with { or [
-	if trimmed[0] == '{' || trimmed[0] == '[' {
-		// Could be JSONL if multiple top-level objects appear on separate lines.
+	// JSON or JSONL: starts with { or [.
+	// Guard against TOML/INI files whose first line is a [section] or [[table]]
+	// header — those look like an opening JSON bracket but are not JSON arrays.
+	if trimmed[0] == '{' || (trimmed[0] == '[' && !isSectionHeader(trimmed)) {
 		// JSONL heuristic: multiple lines each starting with {
 		lines := bytes.Split(trimmed, []byte("\n"))
 		jsonlLines := 0
@@ -253,6 +254,43 @@ func Sniff(content []byte) Format {
 		}
 	}
 	return best
+}
+
+// isSectionHeader returns true when content begins with a TOML/INI section line
+// of the form [identifier] or [[identifier]], rather than a JSON array.
+// A JSON array element always starts with {, ", ', [, a digit, -, t, f, or n.
+func isSectionHeader(content []byte) bool {
+	// Grab the first line.
+	firstLine := content
+	if nl := bytes.IndexByte(content, '\n'); nl >= 0 {
+		firstLine = content[:nl]
+	}
+	firstLine = bytes.TrimSpace(firstLine)
+
+	if len(firstLine) < 3 || firstLine[0] != '[' {
+		return false
+	}
+	// TOML array-of-tables: [[identifier]]
+	if len(firstLine) >= 4 && firstLine[1] == '[' {
+		return bytes.HasSuffix(firstLine, []byte("]]"))
+	}
+	// Regular [section]: must end with ] and inner must look like an identifier.
+	if firstLine[len(firstLine)-1] != ']' {
+		return false
+	}
+	inner := bytes.TrimSpace(firstLine[1 : len(firstLine)-1])
+	if len(inner) == 0 {
+		return false
+	}
+	// JSON array values start with: { " ' [ digit - t(rue) f(alse) n(ull)
+	switch inner[0] {
+	case '{', '"', '\'', '[', '-', 't', 'f', 'n':
+		return false
+	}
+	if inner[0] >= '0' && inner[0] <= '9' {
+		return false
+	}
+	return true
 }
 
 // isEnvKey returns true if b looks like a dotenv/shell variable name (A-Z, 0-9, _).
