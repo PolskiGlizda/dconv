@@ -2,6 +2,9 @@
 dconv
 dist/
 
+# VHS demo artefacts
+ttyd
+
 # Shell completion artefacts
 completions/
 

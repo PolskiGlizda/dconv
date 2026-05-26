@@ -1,10 +1,10 @@
 # dconv — Universal Data Format Converter
 
 Convert between **JSON, YAML, TOML, CSV, XML, INI, HCL, JSONL, and Dotenv** from
-the command line.  Pipe-friendly, scriptable, and ships an interactive split-screen
+the command line. Pipe-friendly, scriptable, and ships an interactive split-screen
 TUI where both the input and output panes are syntax-highlighted as you type.
 
----
+![dconv demo](demo.gif)
 
 ## Installation
 
@@ -53,17 +53,17 @@ dconv --tui --emacs   # emacs key-bindings
 
 ## Supported formats
 
-| Format  | Extensions          | Notes |
-|---------|---------------------|-------|
-| JSON    | `.json`             | Key order preserved, `json.Number` for int/float |
-| YAML    | `.yaml`, `.yml`     | Key order preserved via `yaml.Node` |
-| TOML    | `.toml`             | Null policy configurable (see `--null-policy`) |
-| CSV     | `.csv`              | Requires `--flatten` for nested input |
-| XML     | `.xml`              | Attributes as `@key`, text body as `#text` |
-| INI     | `.ini`, `.cfg`      | Sections become nested objects; requires `--flatten` for depth > 2 |
-| HCL     | `.hcl`              | Static values only; expression handling configurable |
-| JSONL   | `.jsonl`, `.ndjson` | Each line is one JSON object; decoded as array |
-| Dotenv  | `.env`              | Flat `KEY=VALUE`; requires `--flatten` for nested input |
+| Format | Extensions          | Notes                                                              |
+| ------ | ------------------- | ------------------------------------------------------------------ |
+| JSON   | `.json`             | Key order preserved, `json.Number` for int/float                   |
+| YAML   | `.yaml`, `.yml`     | Key order preserved via `yaml.Node`                                |
+| TOML   | `.toml`             | Null policy configurable (see `--null-policy`)                     |
+| CSV    | `.csv`              | Requires `--flatten` for nested input                              |
+| XML    | `.xml`              | Attributes as `@key`, text body as `#text`                         |
+| INI    | `.ini`, `.cfg`      | Sections become nested objects; requires `--flatten` for depth > 2 |
+| HCL    | `.hcl`              | Static values only; expression handling configurable               |
+| JSONL  | `.jsonl`, `.ndjson` | Each line is one JSON object; decoded as array                     |
+| Dotenv | `.env`              | Flat `KEY=VALUE`; requires `--flatten` for nested input            |
 
 ---
 
@@ -74,6 +74,7 @@ dconv --tui --emacs   # emacs key-bindings
 ```bash
 echo '<server id="1" enabled="true"><host>localhost</host></server>' | dconv -f xml -o json
 ```
+
 ```json
 {
   "server": {
@@ -191,28 +192,28 @@ The left pane is a syntax-highlighted editor (Chroma, same theme as CLI output).
 The right pane shows the converted result, also highlighted, updating within 150 ms.
 Switching the input or output format with `Tab` / `Shift+Tab` re-highlights both panes instantly.
 
-| Key | Action |
-|-----|--------|
-| `Tab` | Cycle output format |
-| `Shift+Tab` | Cycle input format |
-| `PgUp` / `PgDn` | Scroll output pane |
-| `Ctrl+Y` | Copy output to clipboard |
-| `Ctrl+S` | Save output to file |
-| `Ctrl+C` | Quit |
+| Key             | Action                   |
+| --------------- | ------------------------ |
+| `Tab`           | Cycle output format      |
+| `Shift+Tab`     | Cycle input format       |
+| `PgUp` / `PgDn` | Scroll output pane       |
+| `Ctrl+Y`        | Copy output to clipboard |
+| `Ctrl+S`        | Save output to file      |
+| `Ctrl+C`        | Quit                     |
 
 **Vi mode** (`--vi`):
 
-| Key | Action |
-|-----|--------|
-| `i` / `a` / `A` / `o` / `O` | Enter insert mode |
-| `Esc` | Return to normal mode |
-| `h` / `l` | Left / right |
-| `j` / `k` | Down / up |
-| `w` / `b` | Word forward / back |
-| `0` / `$` | Line start / end |
-| `gg` / `G` | Document start / end |
-| `x` | Delete character |
-| `q` | Quit |
+| Key                         | Action                |
+| --------------------------- | --------------------- |
+| `i` / `a` / `A` / `o` / `O` | Enter insert mode     |
+| `Esc`                       | Return to normal mode |
+| `h` / `l`                   | Left / right          |
+| `j` / `k`                   | Down / up             |
+| `w` / `b`                   | Word forward / back   |
+| `0` / `$`                   | Line start / end      |
+| `gg` / `G`                  | Document start / end  |
+| `x`                         | Delete character      |
+| `q`                         | Quit                  |
 
 ---
 
@@ -228,16 +229,16 @@ Switching the input or output format with `Tab` / `Shift+Tab` re-highlights both
 Example `~/.config/dconv/config.yaml`:
 
 ```yaml
-default_output: yaml      # applied when -o is not given
+default_output: yaml # applied when -o is not given
 indent: 2
 sort_keys: false
 no_color: false
-null_policy: skip         # skip | empty | error
-jsonl_style: array        # array | multi-doc
-hcl_expressions: keep     # keep | error
-flatten_separator: "__"   # default separator for --flatten
-theme: monokai            # chroma syntax-highlighting theme
-editor_mode: default      # default | vi | vim | emacs  (TUI key-bindings)
+null_policy: skip # skip | empty | error
+jsonl_style: array # array | multi-doc
+hcl_expressions: keep # keep | error
+flatten_separator: "__" # default separator for --flatten
+theme: monokai # chroma syntax-highlighting theme
+editor_mode: default # default | vi | vim | emacs  (TUI key-bindings)
 ```
 
 Command-line flags always take precedence over config file values.
@@ -246,12 +247,12 @@ Command-line flags always take precedence over config file values.
 
 ## Exit codes
 
-| Code | Meaning |
-|------|---------|
-| 0 | Success |
-| 1 | Conversion error |
-| 2 | Validation error (`--validate` mode) |
-| 3 | File not found |
+| Code | Meaning                              |
+| ---- | ------------------------------------ |
+| 0    | Success                              |
+| 1    | Conversion error                     |
+| 2    | Validation error (`--validate` mode) |
+| 3    | File not found                       |
 
 ---
 
