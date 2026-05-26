@@ -279,4 +279,4 @@ make completions    # writes to ./completions/
 
 ## License
 
-MIT
+[MIT](LICENSE) © 2026 Filip Gliszczyński
