@@ -46,6 +46,11 @@ type Config struct {
 
 	// Theme is the Chroma syntax-highlighting theme name.
 	Theme string `yaml:"theme"`
+
+	// EditorMode sets the default TUI key-binding style.
+	// Accepted values: "vi", "emacs", "default" (or "").
+	// Overridden by --vi / --emacs on the command line.
+	EditorMode string `yaml:"editor_mode"`
 }
 
 // Load reads the first config file that exists in the search path.

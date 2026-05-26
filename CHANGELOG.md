@@ -34,6 +34,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
 - **Config file** (`internal/config`): auto-discovered from XDG / home paths
   - Search order: `--config` → `$XDG_CONFIG_HOME/dconv/config.yaml` → `~/.config/dconv/config.yaml` → `~/.dconv.yaml`
   - All CLI flags can be persisted; CLI always wins over config
+  - `editor_mode: vi|vim|emacs|default` sets the default TUI key-binding style; overridden by `--vi` / `--emacs`
 - **Batch conversion**: glob/dir targeting, `--recursive`, `--dry-run`, concurrent workers
   (one goroutine per CPU core) with atomic temp-file writes
 - **Syntax highlighting** via [Chroma](https://github.com/alecthomas/chroma): auto-disabled

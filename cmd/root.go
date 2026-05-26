@@ -488,6 +488,15 @@ func applyConfig(cmd *cobra.Command, cfg config.Config) {
 	if !f.Changed("flatten-separator") && cfg.FlattenSeparator != "" {
 		flagFlatSep = cfg.FlattenSeparator
 	}
+	// Editor mode: only apply when neither --vi nor --emacs was passed explicitly.
+	if !f.Changed("vi") && !f.Changed("emacs") && cfg.EditorMode != "" {
+		switch strings.ToLower(strings.TrimSpace(cfg.EditorMode)) {
+		case "vi", "vim":
+			flagVi = true
+		case "emacs":
+			flagEmacs = true
+		}
+	}
 }
 
 // buildOptions assembles a convert.Options from flags and config file.

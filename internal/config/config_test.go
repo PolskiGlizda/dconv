@@ -30,6 +30,7 @@ jsonl_style: multi-doc
 hcl_expressions: error
 flatten_separator: "."
 theme: dracula
+editor_mode: vi
 `
 
 // ── searchPaths ───────────────────────────────────────────────────────────────
@@ -96,6 +97,7 @@ func TestLoad_ExplicitPath_AllFields(t *testing.T) {
 		{"HCLExpressions", cfg.HCLExpressions, "error"},
 		{"FlattenSeparator", cfg.FlattenSeparator, "."},
 		{"Theme", cfg.Theme, "dracula"},
+		{"EditorMode", cfg.EditorMode, "vi"},
 	}
 	for _, c := range checks {
 		if c.got != c.want {
@@ -262,5 +264,59 @@ func TestLoad_FirstFileWins_XDGBeforeDotDconv(t *testing.T) {
 	}
 	if cfg.Theme != "xdg-theme" {
 		t.Errorf("first file (XDG) should win; got theme %q", cfg.Theme)
+	}
+}
+
+// ── EditorMode ────────────────────────────────────────────────────────────────
+
+func TestLoad_EditorMode_Vi(t *testing.T) {
+	dir := t.TempDir()
+	p := writeFile(t, dir, "config.yaml", "editor_mode: vi\n")
+
+	cfg, err := Load(p)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.EditorMode != "vi" {
+		t.Errorf("EditorMode: got %q, want \"vi\"", cfg.EditorMode)
+	}
+}
+
+func TestLoad_EditorMode_Vim_Alias(t *testing.T) {
+	dir := t.TempDir()
+	p := writeFile(t, dir, "config.yaml", "editor_mode: vim\n")
+
+	cfg, err := Load(p)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.EditorMode != "vim" {
+		t.Errorf("EditorMode: got %q, want \"vim\"", cfg.EditorMode)
+	}
+}
+
+func TestLoad_EditorMode_Emacs(t *testing.T) {
+	dir := t.TempDir()
+	p := writeFile(t, dir, "config.yaml", "editor_mode: emacs\n")
+
+	cfg, err := Load(p)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.EditorMode != "emacs" {
+		t.Errorf("EditorMode: got %q, want \"emacs\"", cfg.EditorMode)
+	}
+}
+
+func TestLoad_EditorMode_Empty_IsZero(t *testing.T) {
+	dir := t.TempDir()
+	p := writeFile(t, dir, "config.yaml", "theme: monokai\n") // no editor_mode key
+
+	cfg, err := Load(p)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.EditorMode != "" {
+		t.Errorf("EditorMode: expected empty when not set, got %q", cfg.EditorMode)
 	}
 }

@@ -237,6 +237,7 @@ jsonl_style: array        # array | multi-doc
 hcl_expressions: keep     # keep | error
 flatten_separator: "__"   # default separator for --flatten
 theme: monokai            # chroma syntax-highlighting theme
+editor_mode: default      # default | vi | vim | emacs  (TUI key-bindings)
 ```
 
 Command-line flags always take precedence over config file values.
